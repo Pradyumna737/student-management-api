@@ -1,128 +1,129 @@
 
+const cors = require("cors");
 const express = require("express");
+const mongoose = require("mongoose");
+require("dotenv").config();
+
+const Student = require("./models/Student");
+
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-
-let students = [
-    { id: 1, name: "Rahul", department: "CSE", semester: 3 },
-    { id: 2, name: "Priya", department: "ECE", semester: 4 },
-    { id: 3, name: "Arjun", department: "IT", semester: 5 }
-];
-
-let nextId = 4;
-
+app.use(cors());
 // GET all students
-app.get("/students", (req, res) => {
-    res.status(200).json(students);
+app.get("/students", async (req, res) => {
+    try {
+        const students = await Student.find();
+        res.status(200).json(students);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// GET students by department
+app.get("/students/search/:department", async (req, res) => {
+    try {
+        const students = await Student.find({
+            department: {
+                $regex: `^${req.params.department}$`,
+                $options: "i"
+            }
+        });
+
+        res.status(200).json(students);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
 });
 
 // GET student by ID
-app.get("/students/:id", (req, res) => {
-    const id = Number(req.params.id);
-    const student = students.find(s => s.id === id);
+app.get("/students/:id", async (req, res) => {
+    try {
+        const student = await Student.findOne({
+            studentId: req.params.id
+        });
 
-    if (!student) {
-        return res.status(404).json({ message: "Student not found" });
+        if (!student) {
+            return res.status(404).json({
+                message: "Student not found"
+            });
+        }
+
+        res.status(200).json(student);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
-
-    res.status(200).json(student);
 });
 
-// POST new student
-app.post("/students", (req, res) => {
-    const { name, department, semester } = req.body;
+// POST - Add new student
+app.post("/students", async (req, res) => {
+    try {
+        const student = new Student(req.body);
+        const savedStudent = await student.save();
 
-    if (!name || typeof name !== "string" || !name.trim() ||
-        !department || typeof department !== "string" ||
-        !department.trim() || !Number.isInteger(semester) ||
-        semester < 1 || semester > 8) {
-        return res.status(400).json({ message: "Invalid student details" });
+        res.status(201).json(savedStudent);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
     }
+});
 
-    const newStudent = {
-        id: nextId++,
-        name: name.trim(),
-        department: department.trim(),
-        semester
-    };
+// PUT - Update student
+app.put("/students/:id", async (req, res) => {
+    try {
+        const student = await Student.findOneAndUpdate(
+            { studentId: req.params.id },
+            req.body,
+            {
+                new: true,
+                runValidators: true
+            }
+        );
 
-    students.push(newStudent);
+        if (!student) {
+            return res.status(404).json({
+                message: "Student not found"
+            });
+        }
 
-    res.status(201).json({
-        message: "Student added successfully",
-        student: newStudent
+        res.status(200).json(student);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+});
+
+// DELETE - Delete student
+app.delete("/students/:id", async (req, res) => {
+    try {
+        const student = await Student.findOneAndDelete({
+            studentId: req.params.id
+        });
+
+        if (!student) {
+            return res.status(404).json({
+                message: "Student not found"
+            });
+        }
+
+        res.status(200).json({
+            message: "Student deleted successfully"
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// Connect to MongoDB
+mongoose.connect(process.env.MONGO_URI)
+    .then(() => {
+        console.log("MongoDB Connected Successfully!");
+
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+    })
+    .catch((error) => {
+        console.error("MongoDB Connection Failed:", error.message);
+        process.exit(1);
     });
-});
-
-// PUT update student
-app.put("/students/:id", (req, res) => {
-    const id = Number(req.params.id);
-    const student = students.find(s => s.id === id);
-
-    if (!student) {
-        return res.status(404).json({ message: "Student not found" });
-    }
-
-    const { name, department, semester } = req.body;
-
-    if (!name || typeof name !== "string" || !name.trim() ||
-        !department || typeof department !== "string" ||
-        !department.trim() || !Number.isInteger(semester) ||
-        semester < 1 || semester > 8) {
-        return res.status(400).json({ message: "Invalid student details" });
-    }
-
-    student.name = name.trim();
-    student.department = department.trim();
-    student.semester = semester;
-
-    res.status(200).json({
-        message: "Student updated successfully",
-        student
-    });
-});
-
-// DELETE student
-app.delete("/students/:id", (req, res) => {
-    const id = Number(req.params.id);
-    const index = students.findIndex(s => s.id === id);
-
-    if (index === -1) {
-        return res.status(404).json({ message: "Student not found" });
-    }
-
-    const deleted = students.splice(index, 1);
-
-    res.status(200).json({
-        message: "Student deleted successfully",
-        student: deleted[0]
-    });
-});
-
-// Search by department
-app.get("/students/search/:department", (req, res) => {
-    const department = req.params.department.toLowerCase();
-
-    const result = students.filter(
-        s => s.department.toLowerCase() === department
-    );
-
-    res.status(200).json(result);
-});
-
-// Invalid JSON and server error handling
-app.use((err, req, res, next) => {
-    if (err instanceof SyntaxError && err.status === 400) {
-        return res.status(400).json({ message: "Invalid JSON" });
-    }
-
-    res.status(500).json({ message: "Internal server error" });
-});
-
-// Start server
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
