@@ -1,4 +1,3 @@
-
 const cors = require("cors");
 const express = require("express");
 const mongoose = require("mongoose");
@@ -12,11 +11,64 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(cors());
-// GET all students
+
+// GET all students (supports ?department=&semester=&q= filtering)
 app.get("/students", async (req, res) => {
     try {
-        const students = await Student.find();
+        const filter = {};
+
+        if (req.query.department) {
+            filter.department = {
+                $regex: `^${req.query.department}$`,
+                $options: "i"
+            };
+        }
+
+        if (req.query.semester) {
+            const semester = Number(req.query.semester);
+            if (Number.isInteger(semester) && semester >= 1 && semester <= 8) {
+                filter.semester = semester;
+            }
+        }
+
+        if (req.query.q) {
+            const escaped = req.query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            filter.$or = [
+                { name: { $regex: escaped, $options: "i" } },
+                { studentId: { $regex: escaped, $options: "i" } }
+            ];
+        }
+
+        const students = await Student.find(filter);
         res.status(200).json(students);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// GET dashboard stats (total students and per-department counts)
+app.get("/students/stats/overview", async (req, res) => {
+    try {
+        const total = await Student.countDocuments();
+        const byDepartment = await Student.aggregate([
+            {
+                $group: {
+                    _id: "$department",
+                    count: { $sum: 1 }
+                }
+            },
+            {
+                $sort: { count: -1 }
+            }
+        ]);
+
+        res.status(200).json({
+            total,
+            departments: byDepartment.map((d) => ({
+                department: d._id,
+                count: d.count
+            }))
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

@@ -2,35 +2,34 @@
 
 ## Product intent & audience
 
-- Final assignment: convert an existing Student Management API into a complete MERN Student Management System.
-- Audience: course instructor / grader; single-admin usage model.
-- Core features required: full CRUD, search & filtering, professional admin dashboard, responsive design, REST API integration.
+- MERN Student Management System: admin dashboard to manage student records.
+- Audience: administrators performing CRUD on students and viewing summary stats.
 
 ## Brand personality & voice
 
-- Academic/administrative tool — functional and professional, not consumer-facing.
-- UI tone should be clean, dashboard-style, clarity over decoration.
+- Practical, utility-focused admin tool. Communication is concise and direct.
 
 ## Visual design & UX direction
 
-- Admin dashboard layout: stats overview cards on top, student table below.
-- Table supports search (name/studentId) and filters (department + semester).
-- Add/Edit via modal forms with field validation; delete requires confirmation step.
-- Responsive across mobile and desktop (inferred from "responsive design" requirement; no specific framework or palette chosen yet).
-- No existing frontend exists yet — all UI is greenfield.
+- React SPA dashboard (`client` app), responsive for mobile and desktop.
+- Stats cards for total students and per-department counts.
+- Student table with live search (name or student ID), department and semester filters.
+- Add/Edit forms in a popup with validation (ID, name, department, semester 1–8).
+- Delete with confirmation popup; success/error notifications.
+- Uses `lucide-react` for icons.
 
 ## Decisions, constraints & rationale
 
-- **Preserve existing backend code** — do not modify or delete existing routes or schema fields.
-- **Keep MongoDB Atlas + Mongoose** — explicitly no Supabase or Firebase.
-- Existing Student schema: `studentId`, `name`, `department`, `semester` (range 1–8), auto timestamps; required-field validation at schema level.
-- Existing routes: GET all students, GET by studentId, POST, PUT, DELETE, department-based search.
-- Backend improvements are **additive only** (optional): extend search to name/studentId, add stats endpoint for dashboard counts.
-- No live Atlas access in this environment — end-to-end DB testing deferred to user's machine.
+- Backend kept intact; improvements are additive only.
+- All original routes verified working (12 automated checks passed, including department search).
+- Student list route extended to accept name/ID search, department, and semester filters.
+- New stats endpoint added to feed dashboard cards.
+- MongoDB Atlas + Mongoose configuration untouched; connection string lives in `.env`.
+- Automated tests used a temporary in-memory MongoDB; live Atlas run happens locally.
+- Run backend with `node index.js`; run frontend via `npm run dev` in `client/`.
 
 ## Open questions & assumptions
 
-- Frontend tooling/stack not yet chosen (Vite vs CRA, styling approach, component library) — assumed pending user confirmation.
-- Whether optional backend additions (stats endpoint, expanded search) are desired before or after frontend build.
-- Department list is open-vocabulary in schema; may need a known list for filter dropdowns.
-- Auth not mentioned in requirements — assumed none needed for this assignment.
+- Real MongoDB Atlas connection only validated at local runtime, not during automated tests.
+- Auth/roles not mentioned; assuming single-admin access model.
+- Deployment target and production build flow not yet specified.
