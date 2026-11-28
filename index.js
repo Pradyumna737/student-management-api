@@ -9,8 +9,14 @@ const Student = require("./models/Student");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Set CORS_ORIGIN to the deployed frontend URL to restrict access;
+// if unset, all origins are allowed (fine for local development).
+const corsOptions = process.env.CORS_ORIGIN
+    ? { origin: process.env.CORS_ORIGIN.split(",").map((o) => o.trim()) }
+    : {};
+
 app.use(express.json());
-app.use(cors());
+app.use(cors(corsOptions));
 
 // GET all students (supports ?department=&semester=&q= filtering)
 app.get("/students", async (req, res) => {
@@ -167,6 +173,15 @@ app.delete("/students/:id", async (req, res) => {
 });
 
 // Connect to MongoDB
+if (!process.env.MONGO_URI) {
+    console.error(
+        "MongoDB Connection Failed: MONGO_URI is not set.\n" +
+        "Create a .env file in the project root with your MongoDB Atlas connection string.\n" +
+        "See .env.example for the expected format."
+    );
+    process.exit(1);
+}
+
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log("MongoDB Connected Successfully!");
@@ -177,5 +192,10 @@ mongoose.connect(process.env.MONGO_URI)
     })
     .catch((error) => {
         console.error("MongoDB Connection Failed:", error.message);
+        console.error(
+            "Check that your connection string in .env is correct,\n" +
+            "your database user credentials are valid, and your IP\n" +
+            "is allowed in the MongoDB Atlas Network Access settings."
+        );
         process.exit(1);
     });
