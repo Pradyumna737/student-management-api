@@ -6,8 +6,6 @@ import {
   Pencil,
   Trash2,
   Users,
-  Building2,
-  X,
 } from "lucide-react";
 import {
   fetchStudents,
