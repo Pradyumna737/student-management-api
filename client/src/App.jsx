@@ -6,6 +6,9 @@ import {
   Pencil,
   Trash2,
   Users,
+  ArrowUp,
+  ArrowDown,
+  ChevronsUpDown,
 } from "lucide-react";
 import {
   fetchStudents,
@@ -27,6 +30,26 @@ const DEPARTMENTS = [
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const emptyForm = { studentId: "", name: "", department: "CSE", semester: 1 };
+
+const SORTABLE_COLUMNS = [
+  { key: "studentId", label: "Student ID" },
+  { key: "name", label: "Name" },
+  { key: "semester", label: "Semester" },
+];
+
+const sortBtnStyle = (active) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 5,
+  background: "none",
+  border: "none",
+  padding: 0,
+  font: "inherit",
+  color: "inherit",
+  cursor: "pointer",
+  borderRadius: 4,
+  ...(active ? { color: "var(--primary)" } : {}),
+});
 
 function validateForm(form) {
   const errors = {};
@@ -199,6 +222,7 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [deptFilter, setDeptFilter] = useState("");
   const [semFilter, setSemFilter] = useState("");
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
 
   const [editing, setEditing] = useState(null); // student object or "new"
   const [deleting, setDeleting] = useState(null);
@@ -211,9 +235,23 @@ export default function App() {
   }
 
   const filters = useMemo(
-    () => ({ q: search.trim(), department: deptFilter, semester: semFilter }),
-    [search, deptFilter, semFilter]
+    () => ({
+      q: search.trim(),
+      department: deptFilter,
+      semester: semFilter,
+      sortBy: sort.key,
+      sortDir: sort.dir,
+    }),
+    [search, deptFilter, semFilter, sort]
   );
+
+  function toggleSort(key) {
+    setSort((s) =>
+      s.key === key
+        ? { key, dir: s.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: "asc" }
+    );
+  }
 
   useEffect(() => {
     let active = true;
@@ -391,10 +429,32 @@ export default function App() {
             <table>
               <thead>
                 <tr>
-                  <th>Student ID</th>
-                  <th>Name</th>
+                  {SORTABLE_COLUMNS.map((col) => (
+                    <th key={col.key}>
+                      <button
+                        type="button"
+                        style={sortBtnStyle(sort.key === col.key)}
+                        onClick={() => toggleSort(col.key)}
+                        aria-label={`Sort by ${col.label} ${
+                          sort.key === col.key && sort.dir === "asc"
+                            ? "descending"
+                            : "ascending"
+                        }`}
+                      >
+                        {col.label}
+                        {sort.key === col.key ? (
+                          sort.dir === "asc" ? (
+                            <ArrowUp size={14} />
+                          ) : (
+                            <ArrowDown size={14} />
+                          )
+                        ) : (
+                          <ChevronsUpDown size={14} />
+                        )}
+                      </button>
+                    </th>
+                  ))}
                   <th>Department</th>
-                  <th>Semester</th>
                   <th style={{ textAlign: "right" }}>Actions</th>
                 </tr>
               </thead>

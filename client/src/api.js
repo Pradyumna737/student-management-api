@@ -22,6 +22,10 @@ export function fetchStudents(filters = {}) {
   if (filters.q) params.set("q", filters.q);
   if (filters.department) params.set("department", filters.department);
   if (filters.semester) params.set("semester", filters.semester);
+  if (filters.sortBy) {
+    params.set("sortBy", filters.sortBy);
+    params.set("order", filters.sortDir || "asc");
+  }
   const qs = params.toString();
   return request(`/students${qs ? `?${qs}` : ""}`);
 }

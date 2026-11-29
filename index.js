@@ -5,6 +5,9 @@ require("dotenv").config();
 
 const Student = require("./models/Student");
 
+// Whitelist of fields students can be sorted by
+const SORT_FIELDS = ["name", "studentId", "semester"];
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -45,7 +48,12 @@ app.get("/students", async (req, res) => {
             ];
         }
 
-        const students = await Student.find(filter);
+        let sort = {};
+        if (SORT_FIELDS.includes(req.query.sortBy)) {
+            sort[req.query.sortBy] = req.query.order === "desc" ? -1 : 1;
+        }
+
+        const students = await Student.find(filter).sort(sort);
         res.status(200).json(students);
     } catch (error) {
         res.status(500).json({ message: error.message });
