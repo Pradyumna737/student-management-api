@@ -1,4 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || "/api";
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  "https://student-management-api-h4s2.onrender.com";
 const TOKEN_KEY = "student_management_admin_token";
 
 export function getAuthToken() {
