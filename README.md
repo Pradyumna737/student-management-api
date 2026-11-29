@@ -30,6 +30,7 @@ A full-stack MERN application for managing student records: a React admin dashbo
     ├── index.html
     ├── vite.config.js    # Dev proxy to backend
     ├── .env.example      # Frontend environment variable template
+    ├── .env.production   # Public production API base URL
     └── src/
         ├── App.jsx       # Dashboard UI (stats, table, forms, dialogs)
         ├── api.js        # API client (fetch wrapper)
@@ -39,7 +40,9 @@ A full-stack MERN application for managing student records: a React admin dashbo
 
 ## Environment Variables
 
-Never commit `.env` files or real credentials. Both `.env` files are git-ignored.
+Never commit secrets. The root `.env` and `client/.env` files are git-ignored.
+`client/.env.production` is intentionally tracked and contains only the public
+backend URL; `VITE_API_URL` can override it at build time.
 
 ### Backend (`.env` in project root, see `.env.example`)
 
@@ -57,7 +60,7 @@ Never commit `.env` files or real credentials. Both `.env` files are git-ignored
 
 | Variable | Required | Description |
 |---|---|---|
-| `VITE_API_URL` | Production only | Deployed backend URL (unset = use dev proxy) |
+| `VITE_API_URL` | No | Optional backend URL override; production defaults to `client/.env.production`, while development uses the Vite proxy |
 
 ## Installation
 
@@ -133,7 +136,7 @@ The app is deployed on Render (free tier) with MongoDB Atlas as the database.
 - Root directory: `client`
 - Build command: `npm install && npm run build`
 - Publish directory: `client/dist`
-- Environment variable: `VITE_API_URL` (backend URL, e.g. `https://<your-api>.onrender.com`)
+- Optional environment variable: `VITE_API_URL` (override the backend URL configured in `client/.env.production`)
 
 After deploying both, set the backend's `CORS_ORIGIN` to the frontend URL and redeploy the backend so the API only accepts requests from your dashboard.
 
