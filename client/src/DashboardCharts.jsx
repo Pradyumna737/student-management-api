@@ -54,7 +54,7 @@ function DepartmentChart({ departments, total, loading }) {
       transition={{ duration: 0.3, delay: reducedMotion ? 0 : 0.12, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="panel-heading">
-        <div><span className="eyebrow">DISTRIBUTION</span><h2>By department</h2></div>
+        <div><h2>By department</h2></div>
         <span className="panel-chip"><Building2 size={13} /> {data.length} departments</span>
       </div>
       {loading ? <div className="skeleton chart-skeleton" /> : total === 0 || data.length === 0 ? (
@@ -141,7 +141,7 @@ function SemesterChart({ students, loading }) {
       transition={{ duration: 0.3, delay: reducedMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="panel-heading">
-        <div><span className="eyebrow">ENROLLMENT</span><h2>By semester</h2></div>
+        <div><h2>By semester</h2></div>
         <span className="panel-chip"><Layers3 size={13} /> {SEMESTERS.length} semesters</span>
       </div>
       {loading ? <div className="skeleton chart-skeleton" /> : total === 0 ? (

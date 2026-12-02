@@ -12,6 +12,9 @@ const authenticate = require("./middleware/auth");
 // Whitelist of fields students can be sorted by
 const SORT_FIELDS = ["name", "studentId", "semester"];
 
+function escapeRegex(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -169,7 +172,7 @@ app.get("/students", async (req, res) => {
 
         if (req.query.department) {
             filter.department = {
-                $regex: `^${req.query.department}$`,
+                $regex: `^${escapeRegex(req.query.department)}$`,
                 $options: "i"
             };
         }
@@ -182,7 +185,7 @@ app.get("/students", async (req, res) => {
         }
 
         if (req.query.q) {
-            const escaped = req.query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const escaped = escapeRegex(req.query.q);
             filter.$or = [
                 { name: { $regex: escaped, $options: "i" } },
                 { studentId: { $regex: escaped, $options: "i" } }
@@ -234,7 +237,7 @@ app.get("/students/search/:department", async (req, res) => {
     try {
         const students = await Student.find({
             department: {
-                $regex: `^${req.params.department}$`,
+                $regex: `^${escapeRegex(req.params.department)}$`,
                 $options: "i"
             }
         });

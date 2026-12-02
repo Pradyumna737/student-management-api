@@ -4,8 +4,6 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
-  ArrowUpRight,
-  BookOpen,
   Building2,
   CalendarDays,
   Check,
@@ -13,6 +11,8 @@ import {
   ChevronsUpDown,
   CircleCheck,
   Clock3,
+  Download,
+  Eye,
   GraduationCap,
   Grid2X2,
   Layers3,
@@ -22,9 +22,7 @@ import {
   Pencil,
   Plus,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   UserRound,
   UsersRound,
@@ -43,8 +41,9 @@ import {
   setAuthToken,
   updateStudent,
 } from "./api";
+import { downloadStudentsCsv } from "./csv.js";
+import { countDepartments, countSemesters, SEMESTERS } from "./academicGroups.js";
 
-const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 const EMPTY_FORM = { studentId: "", name: "", department: "", semester: "" };
 const CURRENT_MONTH = new Date();
 const DashboardCharts = lazy(() => import("./DashboardCharts.jsx"));
@@ -191,7 +190,7 @@ function AnimatedSelect({ label, value, options, onChange, placeholder, disabled
   );
 }
 
-function DashboardHeader({ admin, onLogout, onMenuClick }) {
+function DashboardHeader({ admin, onMenuClick }) {
   const displayName = admin?.name || admin?.email?.split("@")[0] || "Administrator";
   const initial = displayName.slice(0, 1).toUpperCase();
   return (
@@ -200,18 +199,13 @@ function DashboardHeader({ admin, onLogout, onMenuClick }) {
         <Menu size={19} />
       </button>
       <div className="breadcrumb">
-        <span>CampusDesk</span><span className="breadcrumb-slash">/</span><strong>Workspace</strong>
+        <strong>CampusDesk</strong>
       </div>
       <div className="topbar-right">
-        <span className="workspace-status"><i /> Authenticated session</span>
-        <span className="topbar-divider" />
         <div className="admin-identity">
           <div className="admin-avatar">{initial}</div>
-          <div className="admin-copy"><strong>{displayName}</strong><span>Administrator</span></div>
+          <div className="admin-copy"><strong>{displayName}</strong></div>
         </div>
-        <button type="button" className="icon-button logout-button" onClick={onLogout} aria-label="Log out" title="Log out">
-          <LogOut size={17} />
-        </button>
       </div>
     </header>
   );
@@ -220,8 +214,10 @@ function DashboardHeader({ admin, onLogout, onMenuClick }) {
 function Sidebar({ activeView, onNavigate, onLogout, open, onClose }) {
   const reducedMotion = useReducedMotion();
   const nav = [
-    { id: "overview", label: "Overview", icon: Grid2X2 },
+    { id: "overview", label: "Dashboard", icon: Grid2X2 },
     { id: "students", label: "Students", icon: UsersRound },
+    { id: "departments", label: "Departments", icon: Building2 },
+    { id: "semesters", label: "Semesters", icon: Layers3 },
   ];
 
   return (
@@ -246,16 +242,10 @@ function Sidebar({ activeView, onNavigate, onLogout, open, onClose }) {
       >
         <div className="brand-lockup">
           <div className="brand-mark"><GraduationCap size={21} strokeWidth={2.2} /></div>
-          <div className="brand-type"><strong>Campus<span>Desk</span></strong><small>STUDENT ADMINISTRATION</small></div>
+          <div className="brand-type"><strong>Campus<span>Desk</span></strong><small>Student Management System</small></div>
           <button type="button" className="sidebar-close icon-button" onClick={onClose} aria-label="Close navigation"><X size={18} /></button>
         </div>
-        <div className="workspace-switcher">
-          <div className="workspace-avatar"><BookOpen size={16} /></div>
-          <div><strong>Campus workspace</strong><span>Student administration</span></div>
-          <ChevronDown size={14} />
-        </div>
         <nav className="side-nav" aria-label="Main navigation">
-          <span className="nav-caption">WORKSPACE</span>
           {nav.map(({ id, label, icon: Icon }) => (
             <button
               type="button"
@@ -264,27 +254,12 @@ function Sidebar({ activeView, onNavigate, onLogout, open, onClose }) {
               onClick={() => { onNavigate(id); onClose(); }}
             >
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
-              {id === "students" && <ArrowUpRight size={14} className="nav-arrow" />}
               {activeView === id && <motion.i className="nav-active-mark" layoutId="active-nav-mark" />}
             </button>
           ))}
-          <span className="nav-caption nav-caption-spaced">MANAGE</span>
-          <button type="button" className="nav-item nav-item-muted" onClick={() => { onNavigate("students"); onClose(); }}>
-            <Building2 size={18} strokeWidth={1.8} /><span>Departments</span><span className="nav-soon">VIEW</span>
-          </button>
-          <button type="button" className="nav-item nav-item-muted" onClick={() => { onNavigate("students"); onClose(); }}>
-            <Layers3 size={18} strokeWidth={1.8} /><span>Semesters</span><span className="nav-soon">VIEW</span>
-          </button>
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-help">
-            <div className="help-icon"><ShieldCheck size={17} /></div>
-            <strong>Protected workspace</strong>
-            <p>Your student records are securely managed.</p>
-            <div className="security-status"><i /> Admin session active</div>
-          </div>
-          <button type="button" className="sidebar-logout" onClick={onLogout}><LogOut size={17} /><span>Sign out</span></button>
-          <div className="sidebar-version"><span>CampusDesk</span><span>ADMIN PORTAL</span></div>
+          <button type="button" className="sidebar-logout" onClick={onLogout}><LogOut size={17} /><span>Logout</span></button>
         </div>
       </motion.aside>
     </>
@@ -327,7 +302,7 @@ function RecentStudentsPanel({ students, loading, onViewAll }) {
   return (
     <section className="panel recent-panel">
       <div className="panel-heading">
-        <div><span className="eyebrow">LATEST RECORDS</span><h2>Recently added</h2></div>
+        <div><h2>Recently added</h2></div>
         <button type="button" className="text-action" onClick={onViewAll}>View directory <ArrowRight size={14} /></button>
       </div>
       {loading ? (
@@ -382,7 +357,7 @@ function InsightsPanel({ students, departmentData, total }) {
   return (
     <section className="panel insights-panel">
       <div className="panel-heading">
-        <div><span className="eyebrow">AT A GLANCE</span><h2>Enrollment insights</h2></div>
+        <div><h2>Enrollment summary</h2></div>
         <div className="insight-header-icon"><Activity size={16} /></div>
       </div>
       <div className="insight-list">
@@ -402,7 +377,6 @@ function InsightsPanel({ students, departmentData, total }) {
           <div className="insight-value">{largestDepartment ? largestDepartment.count.toLocaleString() : "—"}</div>
         </div>
       </div>
-      <div className="insights-footnote"><Sparkles size={14} /><span>Insights are calculated from student records.</span></div>
     </section>
   );
 }
@@ -418,6 +392,7 @@ function DashboardOverview({ stats, allStudents, loading, onAdd, onBrowse }) {
     return !Number.isNaN(created.getTime()) && created.getMonth() === CURRENT_MONTH.getMonth() && created.getFullYear() === CURRENT_MONTH.getFullYear();
   }).length;
   const topDepartment = [...departments].sort((a, b) => Number(b.count ?? b.total ?? 0) - Number(a.count ?? a.total ?? 0))[0];
+  const topDepartmentCount = Number(topDepartment?.count ?? topDepartment?.total ?? 0);
   return (
     <motion.div
       className="page-content overview-page"
@@ -427,9 +402,7 @@ function DashboardOverview({ stats, allStudents, loading, onAdd, onBrowse }) {
     >
       <div className="page-intro">
         <div>
-          <div className="page-kicker"><span className="live-dot" /> CAMPUSDESK / OVERVIEW</div>
-          <h1>Good to see you<span className="title-period">.</span></h1>
-          <p>Here’s what’s happening across your student community.</p>
+          <h1>Dashboard</h1>
         </div>
         <div className="intro-actions">
           <button type="button" className="button button-quiet" onClick={onBrowse}><UsersRound size={16} /> View students</button>
@@ -437,10 +410,10 @@ function DashboardOverview({ stats, allStudents, loading, onAdd, onBrowse }) {
         </div>
       </div>
       <div className="metrics-grid">
-        <MetricCard icon={UsersRound} label="Total students" value={total} detail={<><span className="metric-detail-dot" /> Registered student records</>} tone="burgundy" index={0} loading={loading} />
-        <MetricCard icon={Building2} label="Active departments" value={departmentCount} detail={<><span className="metric-detail-dot" /> With current enrollment</>} tone="sage" index={1} loading={loading} />
-        <MetricCard icon={CalendarDays} label="Added this month" value={additions} detail={<><span className="metric-detail-dot" /> Based on record creation date</>} tone="gold" index={2} loading={loading} />
-        <MetricCard icon={Layers3} label="Leading department" value={topDepartment ? (topDepartment.department || topDepartment.name || "Other") : "—"} detail={<><span className="metric-detail-dot" /> {topDepartment ? `${Number(topDepartment.count ?? topDepartment.total ?? 0)} student records` : "Awaiting enrollment data"}</>} tone="rose" index={3} loading={loading} />
+        <MetricCard icon={UsersRound} label="Total students" value={total} detail={null} tone="burgundy" index={0} loading={loading} />
+        <MetricCard icon={Building2} label="Active departments" value={departmentCount} detail={null} tone="sage" index={1} loading={loading} />
+        <MetricCard icon={CalendarDays} label="Added this month" value={additions} detail={null} tone="gold" index={2} loading={loading} />
+        <MetricCard icon={Layers3} label="Leading department" value={topDepartment ? (topDepartment.department || topDepartment.name || "Other") : "—"} detail={<><span className="metric-detail-dot" /> {topDepartment ? `${topDepartmentCount} ${topDepartmentCount === 1 ? "student" : "students"}` : "No data"}</>} tone="rose" index={3} loading={loading} />
       </div>
       <Suspense fallback={<div className="analytics-grid"><section className="panel chart-panel"><div className="skeleton chart-skeleton" /></section><section className="panel chart-panel"><div className="skeleton chart-skeleton" /></section></div>}>
         <DashboardCharts departments={departments} total={total} students={allStudents || []} loading={loading} />
@@ -454,10 +427,6 @@ function DashboardOverview({ stats, allStudents, loading, onAdd, onBrowse }) {
         <RecentStudentsPanel students={allStudents || []} loading={loading} onViewAll={onBrowse} />
         <div className="insight-stack">
           <InsightsPanel students={allStudents || []} departmentData={departments} total={total} />
-          <section className="quick-actions-panel">
-            <div className="quick-action-copy"><div className="quick-action-icon"><Plus size={17} /></div><div><strong>Keep records up to date</strong><span>Add a student to your campus directory.</span></div></div>
-            <button type="button" className="quick-action-button" onClick={onAdd}>Add student <ArrowRight size={15} /></button>
-          </section>
         </div>
       </motion.div>
     </motion.div>
@@ -474,7 +443,7 @@ function SortButton({ label, field, sort, onSort }) {
   );
 }
 
-function StudentDirectory({ students, allStudents, loading, query, setQuery, department, setDepartment, semester, setSemester, sort, setSort, onAdd, onEdit, onDelete, toast }) {
+function StudentDirectory({ students, allStudents, loading, query, setQuery, department, setDepartment, semester, setSemester, sort, setSort, onAdd, onExport, onView, onEdit, onDelete, toast }) {
   const reducedMotion = useReducedMotion();
   const departments = useMemo(() => Array.from(new Set((allStudents || []).map((student) => student.department).filter(Boolean))).sort(), [allStudents]);
   const departmentOptions = [{ value: "", label: "All departments" }, ...departments.map((item) => ({ value: item, label: item }))];
@@ -518,11 +487,21 @@ function StudentDirectory({ students, allStudents, loading, query, setQuery, dep
     >
       <div className="page-intro directory-intro">
         <div>
-          <div className="page-kicker"><span className="live-dot" /> CAMPUSDESK / DIRECTORY</div>
-          <h1>Student directory<span className="title-period">.</span></h1>
-          <p>Manage student records, enrollment details, and academic information.</p>
+          <h1>Student directory</h1>
+          <p>Search and manage student records.</p>
         </div>
-        <button type="button" className="button button-primary" onClick={onAdd}><Plus size={17} /> Add student</button>
+        <div className="directory-intro-actions">
+          <button
+            type="button"
+            className="button button-quiet"
+            onClick={() => onExport(students)}
+            disabled={loading || students.length === 0}
+            title={students.length ? `Export ${students.length} matching student records` : "There are no matching records to export"}
+          >
+            <Download size={16} /> Export students
+          </button>
+          <button type="button" className="button button-primary" onClick={onAdd}><Plus size={17} /> Add student</button>
+        </div>
       </div>
       <section className="panel directory-panel">
         <div className="directory-toolbar">
@@ -579,6 +558,7 @@ function StudentDirectory({ students, allStudents, loading, query, setQuery, dep
                   <td><span className={`department-badge dept-tone-${index % 5}`}><i />{student.department}</span></td>
                   <td><span className="semester-tag">SEM {student.semester}</span></td>
                   <td><div className="row-actions">
+                    <button type="button" className="row-action-button" onClick={() => onView(student)} aria-label={`View ${student.name}`} title="View student details"><Eye size={15} /></button>
                     <button type="button" className="row-action-button" onClick={() => onEdit(student)} aria-label={`Edit ${student.name}`} title="Edit student"><Pencil size={15} /></button>
                     <button type="button" className="row-action-button row-delete" onClick={() => onDelete(student)} aria-label={`Delete ${student.name}`} title="Delete student"><Trash2 size={15} /></button>
                   </div></td>
@@ -587,22 +567,194 @@ function StudentDirectory({ students, allStudents, loading, query, setQuery, dep
             </tbody>
           </table>
         </div>
-        {!loading && students.length > 0 && <div className="table-footer"><span>Showing <strong>{students.length.toLocaleString()}</strong> matching records</span><span className="table-footer-status"><i /> Up to date</span></div>}
+        {!loading && students.length > 0 && <div className="table-footer"><span>Showing <strong>{students.length.toLocaleString()}</strong> matching records</span></div>}
         <div className="mobile-student-list">
           {loading ? Array.from({ length: 4 }, (_, index) => <div className="mobile-student-skeleton" key={index}><span className="skeleton avatar-skeleton" /><div><span className="skeleton line-skeleton" /><span className="skeleton short-skeleton" /></div></div>) :
-            students.map((student, index) => (
+            students.length === 0 ? (
+              <div className="mobile-empty-state">
+                <div className="empty-chart-icon"><Search size={19} /></div>
+                <strong>{activeFilters ? "No students match these filters" : "No student records yet"}</strong>
+                <span>{activeFilters ? "Try adjusting your search or filters." : "Add a student to start building your directory."}</span>
+                {activeFilters && <button type="button" className="button button-quiet button-small" onClick={resetFilters}>Clear filters</button>}
+              </div>
+            ) : students.map((student, index) => (
               <article className="mobile-student-card" key={student._id || student.studentId}>
                 <div className="mobile-student-head">
                   <div className="table-student"><span className={`student-avatar table-avatar avatar-color-${index % 5}`}>{(student.name || "?").trim().slice(0, 1).toUpperCase()}</span><div><strong>{student.name}</strong><span className="student-id">{student.studentId}</span></div></div>
                   <span className="semester-tag">SEM {student.semester}</span>
                 </div>
                 <span className={`department-badge dept-tone-${index % 5}`}><i />{student.department}</span>
-                <div className="mobile-card-actions"><button type="button" onClick={() => onEdit(student)}><Pencil size={14} /> Edit</button><button type="button" className="mobile-delete" onClick={() => onDelete(student)}><Trash2 size={14} /> Delete</button></div>
+                <div className="mobile-card-actions"><button type="button" onClick={() => onView(student)}><Eye size={14} /> Details</button><button type="button" onClick={() => onEdit(student)}><Pencil size={14} /> Edit</button><button type="button" className="mobile-delete" onClick={() => onDelete(student)}><Trash2 size={14} /> Delete</button></div>
               </article>
             ))}
         </div>
       </section>
     </motion.div>
+  );
+}
+
+function CollectionState({ icon: Icon, title, description, loading = false }) {
+  return (
+    <section className="panel collection-empty" role={loading ? "status" : undefined} aria-busy={loading}>
+      <div className="empty-chart-icon">{loading ? <span className="button-spinner" /> : <Icon size={19} />}</div>
+      <strong>{title}</strong>
+      <span>{description}</span>
+    </section>
+  );
+}
+
+function DepartmentsPage({ students, dataStatus, onSelectDepartment }) {
+  const departments = useMemo(() => countDepartments(students), [students]);
+
+  return (
+    <section className="page-content collection-page">
+      <div className="page-intro">
+        <h1>Departments</h1>
+        <p>Select a department to view its students.</p>
+      </div>
+      {dataStatus === "loading" ? (
+        <CollectionState icon={Building2} title="Loading departments" description="Department counts are based on student records." loading />
+      ) : dataStatus === "error" ? (
+        <CollectionState icon={Building2} title="Departments unavailable" description="Student records could not be loaded." />
+      ) : departments.length === 0 ? (
+        <CollectionState icon={Building2} title="No departments yet" description="Departments appear here when student records include department information." />
+      ) : (
+        <div className="collection-grid department-grid">
+          {departments.map(({ name, count }) => (
+            <button
+              type="button"
+              className="collection-card department-card"
+              key={name}
+              onClick={() => onSelectDepartment(name)}
+              aria-label={`View ${count} ${count === 1 ? "student" : "students"} in ${name}`}
+            >
+              <span className="collection-card-icon"><Building2 size={19} /></span>
+              <span className="collection-card-copy">
+                <strong title={name}>{name}</strong>
+                <span>Department</span>
+              </span>
+              <span className="collection-card-count">
+                <strong>{count.toLocaleString()}</strong>
+                <span>{count === 1 ? "student" : "students"}</span>
+              </span>
+              <ArrowRight className="collection-card-arrow" size={16} />
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SemestersPage({ students, dataStatus, onSelectSemester }) {
+  const semesterCounts = useMemo(() => countSemesters(students), [students]);
+
+  return (
+    <section className="page-content collection-page">
+      <div className="page-intro">
+        <h1>Semesters</h1>
+        <p>Select a semester to view enrolled students.</p>
+      </div>
+      {dataStatus === "loading" ? (
+        <CollectionState icon={Layers3} title="Loading semesters" description="Semester counts are based on student records." loading />
+      ) : dataStatus === "error" ? (
+        <CollectionState icon={Layers3} title="Semesters unavailable" description="Student records could not be loaded." />
+      ) : (
+        <>
+          <div className="collection-grid semester-grid">
+            {semesterCounts.map(({ semester, count }) => {
+              return (
+                <button
+                  type="button"
+                  className="collection-card semester-card"
+                  key={semester}
+                  onClick={() => onSelectSemester(semester)}
+                  aria-label={`View ${count} ${count === 1 ? "student" : "students"} in Semester ${semester}`}
+                >
+                  <span className="semester-card-top">
+                    <span className="collection-card-icon"><Layers3 size={19} /></span>
+                    <ArrowRight className="collection-card-arrow" size={16} />
+                  </span>
+                  <span className="semester-card-info">
+                    <strong>Semester {semester}</strong>
+                    <span><b>{count.toLocaleString()}</b> {count === 1 ? "student" : "students"}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {students.length === 0 && (
+            <div className="collection-note"><UsersRound size={16} /><span>No student records yet. Semester counts will update as records are added.</span></div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function StudentDetailsDialog({ student, onClose }) {
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const fields = [
+    ["Student ID", student.studentId || "—"],
+    ["Full name", student.name || "—"],
+    ["Department", student.department || "—"],
+    ["Semester", student.semester ? `Semester ${student.semester}` : "—"],
+    ["Created", student.createdAt ? formatDate(student.createdAt) : "Not available"],
+    ["Last updated", student.updatedAt ? formatDate(student.updatedAt) : "Not available"],
+  ];
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        className="dialog-backdrop"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <motion.section
+          className="student-dialog student-details-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="student-details-title"
+          initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={reducedMotion ? undefined : { opacity: 0, y: 8, scale: 0.985 }}
+          transition={{ duration: 0.2 }}
+        >
+          <div className="dialog-heading">
+            <div className="dialog-icon"><GraduationCap size={20} /></div>
+            <div>
+              <span className="eyebrow">STUDENT RECORD</span>
+              <h2 id="student-details-title">Student details</h2>
+              <p>Academic and record information.</p>
+            </div>
+            <button type="button" className="icon-button dialog-close" onClick={onClose} aria-label="Close dialog"><X size={18} /></button>
+          </div>
+          <dl className="student-detail-list">
+            {fields.map(([label, value]) => (
+              <div className="student-detail-item" key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="dialog-actions">
+            <button type="button" className="button button-quiet" onClick={onClose}>Close</button>
+          </div>
+        </motion.section>
+      </motion.div>
+    </AnimatePresence>
   );
 }
 
@@ -701,7 +853,6 @@ function DeleteDialog({ student, onClose, onConfirm, deleting }) {
 }
 
 function LoginPage({ onLogin, error, loading }) {
-  const reducedMotion = useReducedMotion();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const submit = (event) => {
@@ -711,48 +862,37 @@ function LoginPage({ onLogin, error, loading }) {
   return (
     <main className="login-screen">
       <div className="login-visual">
-        <div className="login-grid" />
-        <motion.div className="login-glow login-glow-one" animate={reducedMotion ? undefined : { x: [0, 9, 0], y: [0, -7, 0] }} transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }} />
-        <motion.div className="login-glow login-glow-two" animate={reducedMotion ? undefined : { x: [0, -7, 0], y: [0, 8, 0] }} transition={{ duration: 21, repeat: Infinity, ease: "easeInOut" }} />
         <div className="login-visual-content">
           <div className="brand-lockup login-brand">
             <div className="brand-mark"><GraduationCap size={21} strokeWidth={2.2} /></div>
-            <div className="brand-type"><strong>Campus<span>Desk</span></strong><small>STUDENT ADMINISTRATION</small></div>
+            <div className="brand-type"><strong>Campus<span>Desk</span></strong><small>Student Management System</small></div>
           </div>
-          <motion.div className="login-manifesto" initial={reducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="login-overline"><span className="live-dot" /> THE CAMPUS, IN CLEAR VIEW</div>
-            <h1>Everything<br />in its <span>right place.</span></h1>
-            <p>A considered space to manage the people, progress, and details that make your campus work.</p>
-            <div className="login-visual-footer">
-              <div className="visual-metric"><span className="visual-metric-icon"><UsersRound size={16} /></span><div><strong>One clear view</strong><small>For every student record</small></div></div>
-              <span className="visual-footer-line" />
-              <span className="visual-version">DESIGNED FOR CAMPUS TEAMS</span>
-            </div>
-          </motion.div>
-          <div className="login-side-code" aria-hidden="true">CD / ADMIN<br />ACCESS GRANTED<br />— SECURE SESSION</div>
+          <section className="login-manifesto" aria-labelledby="login-panel-title">
+            <h1 id="login-panel-title">Student Management System</h1>
+            <p>Organized student information, made easy to manage.</p>
+          </section>
+          <footer className="login-attribution" aria-label="Project attribution">
+            <span className="login-attribution-label">A PROJECT BY</span>
+            <strong>Pradyumna Acharya</strong>
+            <span>Web Development – Final Project</span>
+            <span>NMAM Institute of Technology</span>
+          </footer>
         </div>
       </div>
       <div className="login-form-panel">
-        <motion.div className="login-form-wrap" initial={reducedMotion ? false : { opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.38, delay: 0.08 }}>
-          <div className="login-mobile-brand brand-lockup">
-            <div className="brand-mark"><GraduationCap size={21} /></div><div className="brand-type"><strong>Campus<span>Desk</span></strong><small>STUDENT ADMINISTRATION</small></div>
-          </div>
+        <div className="login-form-wrap">
           <div className="login-form-heading">
-            <span className="eyebrow">ADMINISTRATOR ACCESS</span>
-            <h2>Welcome back<span className="title-period">.</span></h2>
-            <p>Sign in with your administrator credentials to continue.</p>
+            <h2>Administrator Login</h2>
           </div>
           <form className="login-form" onSubmit={submit}>
-            <label className="form-field"><span className="field-label">Email address</span><span className="input-with-icon"><UserRound size={16} /><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@yourcampus.edu" /></span></label>
+            <label className="form-field"><span className="field-label">Email Address</span><span className="input-with-icon"><UserRound size={16} /><input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Enter your email address" /></span></label>
             <label className="form-field"><span className="field-label">Password</span><span className="input-with-icon"><LockKeyhole size={16} /><input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" /></span></label>
             {error && <div className="login-error" role="alert"><X size={15} /><span>{error}</span></div>}
             <button className="button button-primary login-submit" type="submit" disabled={loading}>
-              {loading ? <><span className="button-spinner" /> Signing in…</> : <>Sign in securely <ArrowRight size={16} /></>}
+              {loading ? <><span className="button-spinner" /> Logging in…</> : "Login"}
             </button>
           </form>
-          <div className="login-security"><ShieldCheck size={15} /><span>Protected administrator access</span></div>
-          <div className="login-form-footer"><span>CampusDesk</span><span>ADMIN PORTAL <i /> SECURE SIGN IN</span></div>
-        </motion.div>
+        </div>
       </div>
     </main>
   );
@@ -768,6 +908,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [students, setStudents] = useState([]);
   const [allStudents, setAllStudents] = useState([]);
+  const [allStudentsStatus, setAllStudentsStatus] = useState("loading");
   const [stats, setStats] = useState(null);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [statsLoading, setStatsLoading] = useState(false);
@@ -776,6 +917,7 @@ export default function App() {
   const [semester, setSemester] = useState("");
   const [sort, setSort] = useState({ key: "", direction: "asc" });
   const [dialogStudent, setDialogStudent] = useState(null);
+  const [detailStudent, setDetailStudent] = useState(null);
   const [deleteStudentTarget, setDeleteStudentTarget] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -838,6 +980,7 @@ export default function App() {
     const requestId = ++studentRequestId.current;
     setStatsLoading(true);
     setStudentsLoading(true);
+    setAllStudentsStatus("loading");
     setNotice(null);
     const results = await Promise.allSettled([fetchStats(), fetchStudents()]);
     if (results[0].status === "fulfilled") setStats(results[0].value);
@@ -845,10 +988,12 @@ export default function App() {
     if (results[1].status === "fulfilled") {
       const records = Array.isArray(results[1].value) ? results[1].value : [];
       setAllStudents(records);
+      setAllStudentsStatus("ready");
       if (requestId === studentRequestId.current) {
         setStudents(records);
       }
     } else {
+      setAllStudentsStatus("error");
       setNotice({ message: results[1].reason?.message || "Student records could not be loaded.", type: "error" });
     }
     setStatsLoading(false);
@@ -877,6 +1022,7 @@ export default function App() {
       setAdmin(null);
       setStudents([]);
       setAllStudents([]);
+      setAllStudentsStatus("loading");
       setStats(null);
       if (admin) setLoginError("Your session expired. Please sign in again.");
     };
@@ -908,12 +1054,24 @@ export default function App() {
     setAdmin(null);
     setStudents([]);
     setAllStudents([]);
+    setAllStudentsStatus("loading");
     setStats(null);
     setActiveView("overview");
     setSidebarOpen(false);
   };
 
   const openAdd = () => setDialogStudent({ ...EMPTY_FORM });
+  const handleExportStudents = (records) => {
+    try {
+      if (downloadStudentsCsv(records)) {
+        announce(`Exported ${records.length.toLocaleString()} matching student records.`);
+      } else {
+        announce("There are no matching student records to export.", "error");
+      }
+    } catch (error) {
+      announce(error.message || "Could not export student records.", "error");
+    }
+  };
   const handleSaveStudent = async (form) => {
     setSaving(true);
     try {
@@ -955,18 +1113,18 @@ export default function App() {
     }
   };
 
-  const navigate = (view) => {
+  const navigate = (view, filters = {}) => {
     setActiveView(view);
     if (view === "students") {
       setSearch("");
-      setDepartment("");
-      setSemester("");
+      setDepartment(filters.department || "");
+      setSemester(filters.semester ? String(filters.semester) : "");
       setSort({ key: "", direction: "asc" });
     }
   };
 
   if (authLoading) {
-    return <main className="auth-loading"><div className="auth-loader-mark"><GraduationCap size={21} /></div><div className="auth-loader-line" /><span>Securing your workspace</span></main>;
+    return <main className="auth-loading"><div className="auth-loader-mark"><GraduationCap size={21} /></div><div className="auth-loader-line" /><span>Loading...</span></main>;
   }
   if (!admin) return <LoginPage onLogin={handleLogin} error={loginError} loading={loginLoading} />;
 
@@ -974,17 +1132,17 @@ export default function App() {
     <div className="app-shell">
       <Sidebar activeView={activeView} onNavigate={navigate} onLogout={handleLogout} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <main className="main-shell">
-        <DashboardHeader admin={admin} onLogout={handleLogout} onMenuClick={() => setSidebarOpen(true)} />
+        <DashboardHeader admin={admin} onMenuClick={() => setSidebarOpen(true)} />
         {notice && <div className="notice-banner" role="status"><span>{notice.message}</span><button type="button" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={15} /></button></div>}
         <AnimatePresence mode="wait">
-          {activeView === "overview" ? (
-            <motion.div
-              key="overview"
-              initial={reducedMotion ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-            >
+          <motion.div
+            key={activeView}
+            initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
+            transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {activeView === "overview" ? (
               <DashboardOverview
                 stats={stats}
                 allStudents={allStudents}
@@ -992,15 +1150,7 @@ export default function App() {
                 onAdd={openAdd}
                 onBrowse={() => navigate("students")}
               />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="students"
-              initial={reducedMotion ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-            >
+            ) : activeView === "students" ? (
               <StudentDirectory
                 students={students}
                 allStudents={allStudents}
@@ -1014,15 +1164,30 @@ export default function App() {
                 sort={sort}
                 setSort={setSort}
                 onAdd={openAdd}
+                onExport={handleExportStudents}
+                onView={(student) => setDetailStudent(student)}
                 onEdit={(student) => setDialogStudent({ ...student })}
                 onDelete={(student) => setDeleteStudentTarget(student)}
                 toast={null}
               />
-            </motion.div>
-          )}
+            ) : activeView === "departments" ? (
+              <DepartmentsPage
+                students={allStudents}
+                dataStatus={allStudentsStatus}
+                onSelectDepartment={(name) => navigate("students", { department: name })}
+              />
+            ) : (
+              <SemestersPage
+                students={allStudents}
+                dataStatus={allStudentsStatus}
+                onSelectSemester={(value) => navigate("students", { semester: value })}
+              />
+            )}
+          </motion.div>
         </AnimatePresence>
       </main>
       {dialogStudent && <StudentDialog student={dialogStudent} onClose={() => !saving && setDialogStudent(null)} onSave={handleSaveStudent} saving={saving} />}
+      {detailStudent && <StudentDetailsDialog student={detailStudent} onClose={() => setDetailStudent(null)} />}
       {deleteStudentTarget && <DeleteDialog student={deleteStudentTarget} onClose={() => !deleting && setDeleteStudentTarget(null)} onConfirm={handleDeleteStudent} deleting={deleting} />}
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>

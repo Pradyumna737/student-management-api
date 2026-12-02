@@ -99,6 +99,58 @@ test("authenticated admins can access and modify student routes", async () => {
     }
 });
 
+test("department filters treat regex characters literally", async () => {
+    const admin = {
+        _id: { toString: () => "507f1f77bcf86cd799439011" },
+        email: "admin@example.com",
+        active: true,
+        tokenVersion: 0
+    };
+    const token = jwt.sign(
+        { email: admin.email, tokenVersion: 0 },
+        process.env.JWT_SECRET,
+        { subject: admin._id.toString(), expiresIn: "1h" }
+    );
+    const originalFindById = Admin.findById;
+    const originalFind = Student.find;
+    let capturedFilter;
+    Admin.findById = () => chainResult(admin);
+    Student.find = (filter) => {
+        capturedFilter = filter;
+        return { sort: async () => [] };
+    };
+
+    try {
+        const list = await supertest(app)
+            .get("/students")
+            .query({ department: "C++" })
+            .set("Authorization", `Bearer ${token}`);
+
+        assert.equal(list.status, 200);
+        assert.deepEqual(capturedFilter.department, {
+            $regex: "^C\\+\\+$",
+            $options: "i"
+        });
+
+        Student.find = (filter) => {
+            capturedFilter = filter;
+            return Promise.resolve([]);
+        };
+        const departmentSearch = await supertest(app)
+            .get("/students/search/C%2B%2B")
+            .set("Authorization", `Bearer ${token}`);
+
+        assert.equal(departmentSearch.status, 200);
+        assert.deepEqual(capturedFilter.department, {
+            $regex: "^C\\+\\+$",
+            $options: "i"
+        });
+    } finally {
+        Admin.findById = originalFindById;
+        Student.find = originalFind;
+    }
+});
+
 test("logout increments the admin token version", async () => {
     const admin = {
         _id: { toString: () => "507f1f77bcf86cd799439011" },

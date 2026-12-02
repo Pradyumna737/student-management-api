@@ -1,149 +1,237 @@
-# Student Management System (MERN)
+# CampusDesk – Student Management System
 
-A full-stack MERN application for managing student records: a React admin dashboard backed by a Node.js/Express REST API with MongoDB Atlas and Mongoose.
+CampusDesk is an existing full-stack student administration application. It combines a responsive React dashboard with a Node.js/Express REST API and MongoDB/Mongoose persistence.
 
-**Repository:** https://github.com/Pradyumna737/student-management-api
+- **Live application:** https://student-management-api-1-8awq.onrender.com
+- **Live backend API:** https://student-management-api-h4s2.onrender.com
+- **GitHub repository:** https://github.com/Pradyumna737/student-management-api
+
+## Problem statement
+
+Student details are often spread across manual or disconnected records, making it harder for administrators to find, review, and maintain enrollment information. CampusDesk provides one authenticated interface and API for those records.
+
+## Project objectives
+
+- Provide a responsive administration interface for student records.
+- Support validated create, read, update, and delete operations.
+- Protect administrative and student APIs with authentication.
+- Make records easier to locate through search, filters, and sorting.
+- Summarize actual student enrollment data in a dashboard.
+- Provide a safe CSV export of the records currently shown.
 
 ## Features
-- Admin dashboard with stats overview (total students, per-department counts)
-- Student table with live search (by name or student ID)
-- Filter by department and by semester
-- Add, edit, and delete students with form validation and confirmation dialogs
-- Success and error notifications; loading and empty states
-- Fully responsive design for mobile and desktop
-- REST API with input validation and consistent error handling
-- Automatic timestamps via Mongoose
-- Deployment-ready: configurable CORS and production API URL
 
-## Technologies Used
-- React.js (Vite) frontend with Lucide icons
-- Node.js + Express.js REST API
-- MongoDB Atlas with Mongoose
-- CORS for frontend-backend communication
+### Authentication and authorization
 
-## Folder Structure
+- Admin sign-in uses `POST /auth/login` and returns a JWT.
+- Protected API requests send the token as a Bearer token.
+- Student routes require a valid token and an active admin account.
+- Login attempts are rate-limited per client IP in the running API process.
+- Logout increments the admin token version, revoking the current token.
+- Password hashes and token-version fields are excluded from normal Admin model queries; authentication responses return only the admin ID and email.
+
+The initial admin is created after MongoDB connects, using `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Creation is one-time: restarting the server does not overwrite an existing account or change its credentials.
+
+### Student records
+
+- Create, list, inspect, edit, and delete student records.
+- Student writes are validated by the Mongoose schema: required student fields, unique student IDs, and semester bounds (1–8). Update routes run schema validators and return client errors for invalid data.
+- Dashboard and directory use the existing student collection and schema.
+- Student details show the schema fields and Mongoose timestamps.
+
+### Search, filtering, and sorting
+
+- Search by student name or student ID.
+- Filter by department and semester.
+- Sort by name, student ID, or semester in ascending or descending order.
+- Export the records matching the current search and filters as CSV. Export columns are student ID, name, department, semester, creation time, and update time. MongoDB IDs and authentication data are not included. Spreadsheet formula-like cell values are escaped.
+
+### Dashboard analytics
+
+- Total student count and department-wise counts are retrieved from the authenticated stats endpoint.
+- Semester distribution is calculated from the student records returned by the API.
+- Recent records and enrollment insights use actual record data; the application does not seed or display fabricated student records.
+
+### User experience
+
+- Burgundy, ivory, champagne, and sage visual theme.
+- Responsive desktop and mobile layouts.
+- Loading skeletons, empty states, inline validation, error messages, and success notifications.
+- Animated charts, counters, navigation, and dialogs, with reduced-motion support.
+
+## Technology stack
+
+- **Frontend:** React, Vite, Motion, Recharts, Lucide React
+- **Backend:** Node.js, Express
+- **Database:** MongoDB with Mongoose
+- **Authentication:** JSON Web Tokens (`jsonwebtoken`), password hashing (`bcryptjs`)
+- **Testing:** Node.js test runner and Supertest; Oxlint for frontend linting
+- **Hosting:** Render frontend and backend services; MongoDB Atlas
+
+## Architecture
+
+The React/Vite client calls the Express REST API over HTTP. The API verifies admin JWTs on protected routes and reads or writes student documents through Mongoose, whose schema validators enforce the student data rules. MongoDB Atlas stores admin and student documents. Production CORS access is configured with `CORS_ORIGIN`.
+
+## Project structure
+
+```text
+.
+├── .bolt/
+│   └── memory.md                 # Existing workspace metadata
+├── .env.example                 # Backend environment template (placeholders only)
+├── .gitignore
+├── index.js                     # Express app, API routes, startup and initial admin
+├── middleware/
+│   └── auth.js                  # JWT, active-admin and token-version validation
+├── models/
+│   ├── Admin.js                 # Admin account schema and password comparison
+│   └── Student.js               # Existing student schema and timestamps
+├── test/
+│   └── auth.test.js             # Authentication and protected-route tests
+├── package-lock.json
+├── package.json
+├── client/
+│   ├── .env.example             # Optional public API URL override template
+│   ├── .env.production          # Public production API URL (not a secret)
+│   ├── .gitignore
+│   ├── .oxlintrc.json
+│   ├── README.md
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── App.jsx               # Login, dashboard, student directory and dialogs
+│       ├── academicGroups.js     # Department and semester counts from student records
+│       ├── academicGroups.test.js # Department and semester count tests
+│       ├── DashboardCharts.jsx   # Data-driven department and semester charts
+│       ├── api.js                # Authenticated API client and CRUD calls
+│       ├── csv.js                # CSV generation and browser download
+│       ├── csv.test.js           # CSV escaping and formula-injection tests
+│       ├── index.css             # Theme, layout and responsive styles
+│       └── main.jsx              # React application entry point
 ```
-├── index.js              # Express API server (all routes)
-├── models/Student.js     # Mongoose schema
-├── .env.example          # Backend environment variable template
-└── client/               # React frontend (Vite)
-    ├── index.html
-    ├── vite.config.js    # Dev proxy to backend
-    ├── .env.example      # Frontend environment variable template
-    ├── .env.production   # Public production API base URL
-    └── src/
-        ├── App.jsx       # Dashboard UI (stats, table, forms, dialogs)
-        ├── api.js        # API client (fetch wrapper)
-        ├── index.css     # Styles
-        └── main.jsx      # App entry point
+
+## Requirements
+
+- Node.js 20.19+ or 22.12+
+- npm
+- A MongoDB Atlas cluster or another MongoDB deployment
+
+## MongoDB setup
+
+1. Create a MongoDB cluster and database user.
+2. Configure network access for the machine or hosting service that will connect.
+3. Copy the MongoDB driver connection string into the backend environment as `MONGO_URI`.
+4. Do not commit the real connection string or any `.env` file.
+
+## Backend installation and startup
+
+From the repository root:
+
+```sh
+npm install
 ```
 
-## Environment Variables
-
-Never commit secrets. The root `.env` and `client/.env` files are git-ignored.
-`client/.env.production` is intentionally tracked and contains only the public
-backend URL; `VITE_API_URL` can override it at build time.
-
-### Backend (`.env` in project root, see `.env.example`)
+Create a root `.env` based on `.env.example` and fill in local values:
 
 | Variable | Required | Description |
-|---|---|---|
-| `MONGO_URI` | Yes | MongoDB Atlas connection string |
-| `PORT` | No | API port (default 3000) |
-| `CORS_ORIGIN` | No | Comma-separated allowed frontend origins (production) |
-| `JWT_SECRET` | Yes | Long random secret used to sign admin authentication tokens |
-| `JWT_EXPIRES_IN` | No | JWT lifetime (default `8h`) |
-| `ADMIN_EMAIL` | Yes | Email for the initial admin account |
-| `ADMIN_PASSWORD` | Yes | Password for the initial admin account |
+|---|---:|---|
+| `MONGO_URI` | Yes | MongoDB connection string |
+| `PORT` | No | API port; defaults to `3000` |
+| `CORS_ORIGIN` | Production | Comma-separated allowed frontend origin(s); leave unset for local development |
+| `JWT_SECRET` | Yes | Unique random signing secret, at least 32 characters |
+| `JWT_EXPIRES_IN` | No | JWT lifetime; defaults to `8h` |
+| `ADMIN_EMAIL` | Yes | Email for one-time initial admin creation |
+| `ADMIN_PASSWORD` | Yes | Initial admin password: at least 12 characters with uppercase, lowercase, number, and special character |
 
-### Frontend (`client/.env`, see `client/.env.example`)
+The values in `.env.example` are placeholders and must be replaced. Do not reuse them as production credentials.
 
-| Variable | Required | Description |
-|---|---|---|
-| `VITE_API_URL` | No | Optional backend URL override; production defaults to `client/.env.production`, while development uses the Vite proxy |
+Start the API:
 
-## Installation
+```sh
+npm start
+```
 
-1. Clone the repository:
+Run backend tests without connecting to MongoDB:
 
-   git clone https://github.com/Pradyumna737/student-management-api.git
-   cd student-management-api
+```sh
+npm test
+```
 
-2. Install backend dependencies:
+The authentication tests stub database model calls and do not modify student records.
 
-   npm install
+## Frontend installation and startup
 
-3. Create a `.env` file in the project root (copy `.env.example`) and add your MongoDB Atlas connection string:
+In another terminal:
 
-   MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/<dbname>?retryWrites=true&w=majority
+```sh
+cd client
+npm install
+npm run dev
+```
 
-   PORT=3000
+Open the local URL printed by Vite (normally http://localhost:5173). By default the client uses the configured production API URL. For local API development, create `client/.env.local` with:
 
-   Also configure `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. The initial admin
-   is created once after MongoDB connects; restarting the server does not overwrite
-   an existing admin account. `JWT_SECRET` must contain at least 32 characters.
-   `ADMIN_PASSWORD` must contain at least 12 characters with uppercase, lowercase,
-   a number, and a special character.
+```dotenv
+VITE_API_URL=http://localhost:3000
+```
 
-4. Start the backend:
+Local environment files are ignored by Git. `VITE_API_URL` is a public API base URL, not a place for secrets. For a production build:
 
-   npm start
+```sh
+npm run lint
+npm test
+npm run build
+```
 
-5. In a second terminal, install and start the frontend:
+The client uses `client/.env.production` as the deployed API base URL unless overridden by the deployment environment.
 
-   cd client
-   npm install
-   npm run dev
+## REST API
 
-6. Open the dashboard at the URL Vite prints (default: http://localhost:5173). During development, `/api` requests are proxied to the backend on port 3000.
-
-## MongoDB Atlas Setup
-
-1. Create a free cluster at https://www.mongodb.com/cloud/atlas (M0 free tier is sufficient).
-2. Create a database user (Database Access → Add New Database User).
-3. Under Network Access, add your IP address (or `0.0.0.0/0` for deployment from hosting providers).
-4. Get the connection string (Connect → Drivers) and put it in `.env` as `MONGO_URI`.
-5. The database and collections are created automatically on first write.
-
-## API Endpoints
+Student endpoints require `Authorization: Bearer <JWT>`. Login is public.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | /auth/login | Public admin login |
-| GET | /auth/me | Get the authenticated admin |
-| POST | /auth/logout | End the frontend admin session |
-| GET | /students | Get all students (requires admin JWT; supports `?q=&department=&semester=` filters) |
-| GET | /students/stats/overview | Dashboard stats (requires admin JWT) |
-| GET | /students/:id | Get student by ID (requires admin JWT) |
-| POST | /students | Add a new student (requires admin JWT) |
-| PUT | /students/:id | Update student (requires admin JWT) |
-| DELETE | /students/:id | Delete student (requires admin JWT) |
-| GET | /students/search/:department | Search by department (requires admin JWT) |
+| `POST` | `/auth/login` | Sign in with admin email and password |
+| `GET` | `/auth/me` | Return the authenticated admin identity |
+| `POST` | `/auth/logout` | Revoke the current admin token |
+| `GET` | `/students` | List records; supports `q`, `department`, `semester`, `sortBy`, and `order` query parameters |
+| `GET` | `/students/stats/overview` | Total and department distribution |
+| `GET` | `/students/:id` | Get a student by student ID |
+| `GET` | `/students/search/:department` | Get students in a department |
+| `POST` | `/students` | Create a student |
+| `PUT` | `/students/:id` | Update a student by student ID |
+| `DELETE` | `/students/:id` | Delete a student by student ID |
+
+Student request fields are `studentId`, `name`, `department`, and `semester` (integer from 1 to 8). List search matches name and student ID. Sorting uses `sortBy=name|studentId|semester` and `order=asc|desc`. Invalid inputs return client errors; unauthorized or invalid tokens are rejected with `401`.
 
 ## Deployment
 
-The app is deployed on Render (free tier) with MongoDB Atlas as the database.
+The project is deployed on Render with MongoDB Atlas:
 
-### Backend (Render Web Service)
-- Root directory: repository root
-- Build command: `npm install`
-- Start command: `npm start`
-- Environment variables: `MONGO_URI` (Atlas connection string), `CORS_ORIGIN` (frontend URL),
-  `JWT_SECRET` (at least 32 characters), `ADMIN_EMAIL`, and `ADMIN_PASSWORD` (at least
-  12 characters with uppercase, lowercase, a number, and a special character).
+- **Backend Web Service:** repository root; build command `npm install`; start command `npm start`.
+- **Frontend Static Site:** root directory `client`; build command `npm install && npm run build`; publish directory `dist`.
+- Set backend `CORS_ORIGIN` to the exact deployed frontend origin.
+- Set backend secrets (`MONGO_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) in the hosting provider's environment settings, not in Git.
+- The frontend's production API URL is configured in the tracked `client/.env.production`; override it with the public `VITE_API_URL` build variable only when required.
 
-### Frontend (Render Static Site)
-- Root directory: `client`
-- Build command: `npm install && npm run build`
-- Publish directory: `client/dist`
-- Optional environment variable: `VITE_API_URL` (override the backend URL configured in `client/.env.production`)
+## Screenshots
 
-After deploying both, set the backend's `CORS_ORIGIN` to the frontend URL and redeploy the backend so the API only accepts requests from your dashboard.
+No screenshots are currently included in this repository. To add real screenshots, capture the deployed application after signing in with your own admin account and save the images under `docs/screenshots/`, for example:
 
-### Screenshots
+- `docs/screenshots/dashboard.png`
+- `docs/screenshots/student-directory.png`
+- `docs/screenshots/mobile-directory.png`
 
-Add dashboard screenshots here after deploying (drag images into the GitHub editor):
-![Dashboard](docs/screenshot-dashboard.png)
+Then add Markdown image references here. Do not commit credentials, tokens, or private student information visible in screenshots.
+
+## Future improvements
+
+- Add paginated student listing for larger datasets.
+- Add automated component and API integration coverage for student CRUD and filters.
+- Add an admin-management interface with carefully scoped roles.
+- Add accessible chart alternatives and downloadable analytics summaries.
 
 ## Author
 
