@@ -216,15 +216,63 @@ The project is deployed on Render with MongoDB Atlas:
 - Set backend secrets (`MONGO_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) in the hosting provider's environment settings, not in Git.
 - The frontend's production API URL is configured in the tracked `client/.env.production`; override it with the public `VITE_API_URL` build variable only when required.
 
-## Screenshots
+## Screenshots / Application Preview
 
-No screenshots are currently included in this repository. To add real screenshots, capture the deployed application after signing in with your own admin account and save the images under `docs/screenshots/`, for example:
+The following screenshots show the main CampusDesk pages and student-management workflows. Several images display student names and IDs; confirm that this information is approved for public sharing before publishing the screenshots.
 
-- `docs/screenshots/dashboard.png`
-- `docs/screenshots/student-directory.png`
-- `docs/screenshots/mobile-directory.png`
+### Login
 
-Then add Markdown image references here. Do not commit credentials, tokens, or private student information visible in screenshots.
+![CampusDesk administrator login page](screenshots/01-login.png)
+
+The two-panel login page with the CampusDesk branding and administrator form.
+
+### Dashboard
+
+![Dashboard overview with statistics and charts](screenshots/02-dashboard-top.png)
+
+The dashboard overview, including student statistics and department and semester charts.
+
+![Dashboard recent records and enrollment summary](screenshots/03-dashboard-bottom.png)
+
+The lower dashboard panels show recent student records and an enrollment summary.
+
+### Student Management
+
+![Student directory](screenshots/04-students.png)
+
+The student directory with record details and available management actions.
+
+### Filtering
+
+![Student directory with search applied](screenshots/05-search-filters.png)
+
+The directory after applying a name search.
+
+![Student directory filtered by department](screenshots/08-depatment-filter.png)
+
+The directory filtered to students in a selected department.
+
+![Student directory filtered by semester](screenshots/09-semester-filter.png)
+
+The directory filtered to students in a selected semester.
+
+### Departments
+
+![Departments page with student counts](screenshots/06-depatments.png)
+
+Department cards display student counts based on the available student records.
+
+### Semesters
+
+![Semesters page with enrollment counts](screenshots/07-semesters.png)
+
+Semester 1 through Semester 8 cards show their current enrollment counts.
+
+### CSV Export
+
+![Student records exported to a spreadsheet](screenshots/10-csv-export.png)
+
+An exported student CSV opened in a spreadsheet application.
 
 ## Future improvements
 
